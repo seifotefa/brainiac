@@ -23,10 +23,11 @@ create policy "own keys: update" on public.api_keys
   for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 create policy "own keys: delete" on public.api_keys
   for delete to authenticated using (user_id = (select auth.uid()));
-revoke all on public.api_keys from anon;
-revoke select (key_hash) on public.api_keys from authenticated;
-revoke insert, update on public.api_keys from authenticated;
+-- Column grants: owners never read key_hash and can only rename or revoke.
+revoke all on public.api_keys from anon, authenticated;
+grant select (id, user_id, name, prefix, created_at, last_used_at, revoked_at) on public.api_keys to authenticated;
 grant update (revoked_at, name) on public.api_keys to authenticated;
+grant delete on public.api_keys to authenticated;
 
 -- Mint a key: returns the raw key once. Max 10 live keys per user.
 create or replace function public.create_api_key(p_name text default 'Agent')

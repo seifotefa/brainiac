@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getOrCreateSyncToken, hoursAgo, siteUrl } from "@/lib/sync";
 import { BrainLoading } from "@/components/app/BrainLoading";
 import { Sources, type SourceStat } from "@/components/app/Sources";
+import { ApiKeys } from "@/components/app/ApiKeys";
 import type { SyncJob } from "@/lib/types";
 
 async function Inner({ searchParams }: { searchParams: Promise<{ notion?: string }> }) {
@@ -25,17 +26,20 @@ async function Inner({ searchParams }: { searchParams: Promise<{ notion?: string
 
   const github = user.identities?.find((i) => i.provider === "github");
   return (
-    <Sources
-      userId={user.id}
-      command={`curl -fsSL ${siteUrl()}/s/${token} | sh`}
-      stats={(stats.data ?? []) as SourceStat[]}
-      initialJobs={(jobs.data ?? []) as SyncJob[]}
-      since={since}
-      githubLogin={(github?.identity_data?.user_name as string | undefined) ?? null}
-      isAnonymous={!!user.is_anonymous}
-      notionWorkspace={notion.data ? (notion.data.workspace_name ?? "your workspace") : null}
-      notionNotice={params.notion ?? null}
-    />
+    <>
+      <Sources
+        userId={user.id}
+        command={`curl -fsSL ${siteUrl()}/s/${token} | sh`}
+        stats={(stats.data ?? []) as SourceStat[]}
+        initialJobs={(jobs.data ?? []) as SyncJob[]}
+        since={since}
+        githubLogin={(github?.identity_data?.user_name as string | undefined) ?? null}
+        isAnonymous={!!user.is_anonymous}
+        notionWorkspace={notion.data ? (notion.data.workspace_name ?? "your workspace") : null}
+        notionNotice={params.notion ?? null}
+      />
+      <ApiKeys mcpUrl={`${siteUrl()}/api/mcp`} />
+    </>
   );
 }
 
