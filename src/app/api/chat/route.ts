@@ -10,7 +10,22 @@ type Row = {
   project: string | null;
   created_at: string | null;
   content: string;
+  similarity?: number;
 };
+
+/** A readable one-liner from a chunk: prefer what the user asked, strip role labels and markdown noise. */
+function snippetOf(content: string) {
+  const userLine = content.match(/^User: (.+)$/m)?.[1];
+  const useUser = !!userLine && userLine.length > 30;
+  let text = (useUser ? userLine : content)
+    .replace(/^(User|Assistant): /gm, "")
+    .replace(/[#*`>|]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  // A raw chunk can start mid-word (chunk boundary); drop that leading fragment.
+  if (!useUser && !/^(User|Assistant): /.test(content)) text = text.replace(/^\S*\s+/, "");
+  return text.length > 180 ? text.slice(0, 177).trimEnd() + "…" : text;
+}
 
 const BASE = `You are Brainiac, a second brain built from the user's own Claude Code sessions, Codex sessions and GitHub activity.
 You speak directly to the user ("you"). Tone: calm, sharp, quietly confident, with dry humor used sparingly. Never gushing.
@@ -62,6 +77,8 @@ export async function POST(req: Request) {
     ? "bugs errors frustration retry fix again broken why not working just make it work hack quick fix TODO"
     : `${prevUser}\n${question}`.trim();
 
+  const t0 = Date.now();
+  const totalPromise = supabase.from("chunks").select("id", { count: "exact", head: true });
   const emb = await openai.embeddings.create({ model: "text-embedding-3-small", input: retrievalText });
   const { data: matches, error } = await supabase.rpc("match_chunks", {
     query_embedding: JSON.stringify(emb.data[0].embedding),
@@ -88,7 +105,15 @@ export async function POST(req: Request) {
     source: r.source,
     date: r.created_at,
     project: r.project,
+    snippet: snippetOf(r.content),
+    similarity: r.similarity,
   }));
+  const meta = {
+    type: "meta",
+    citations,
+    searched: (await totalPromise).count ?? rows.length,
+    retrievalMs: Date.now() - t0,
+  };
 
   const context = rows.length
     ? rows
@@ -111,26 +136,25 @@ export async function POST(req: Request) {
     ],
   });
 
+  // NDJSON events: one "meta" line (sources + timing), then "delta" lines with answer text.
   const encoder = new TextEncoder();
+  const send = (c: ReadableStreamDefaultController, obj: unknown) => c.enqueue(encoder.encode(JSON.stringify(obj) + "\n"));
   const readable = new ReadableStream({
     async start(controller) {
+      send(controller, meta);
       try {
         for await (const part of stream) {
           const delta = part.choices[0]?.delta?.content;
-          if (delta) controller.enqueue(encoder.encode(delta));
+          if (delta) send(controller, { type: "delta", text: delta });
         }
       } catch {
-        controller.enqueue(encoder.encode("\n\n(My train of thought derailed. Try again.)"));
+        send(controller, { type: "delta", text: "\n\n(My train of thought derailed. Try again.)" });
       }
       controller.close();
     },
   });
 
   return new Response(readable, {
-    headers: {
-      "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "no-store",
-      "x-brainiac-citations": encodeURIComponent(JSON.stringify(citations)),
-    },
+    headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" },
   });
 }

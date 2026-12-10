@@ -20,6 +20,15 @@ export type Citation = {
   source: "claude_code" | "codex" | "github";
   date: string | null;
   project: string | null;
+  snippet?: string;
+  similarity?: number;
+};
+
+/** Retrieval summary sent before the answer streams. */
+export type ChatMeta = {
+  citations: Citation[];
+  searched: number;
+  retrievalMs: number;
 };
 
 export const SOURCE_LABEL: Record<Citation["source"], string> = {

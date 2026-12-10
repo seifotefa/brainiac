@@ -3,11 +3,11 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Logo } from "@/components/Logo";
-import { CitationChip } from "@/components/CitationChip";
-import type { Citation } from "@/lib/types";
+import type { ChatMeta, Citation } from "@/lib/types";
+import { ChatSteps, CitedSources } from "./ChatSources";
 import { Markdown } from "./Markdown";
 
-type Turn = { id: string; role: "user" | "assistant"; content: string; citations?: Citation[]; streaming?: boolean };
+type Turn = { id: string; role: "user" | "assistant"; content: string; meta?: ChatMeta; streaming?: boolean };
 
 const STARTERS = [
   "What do I actually do all day?",
@@ -16,11 +16,16 @@ const STARTERS = [
   "Summarize my last week",
 ];
 
+/** Sources in the order the answer first cites them; falls back to the top matches. */
 function usedCitations(t: Turn): Citation[] {
-  if (!t.citations?.length) return [];
-  const refs = new Set(Array.from(t.content.matchAll(/\[(\d+)\]/g), (m) => Number(m[1])));
-  const picked = refs.size ? t.citations.filter((c) => refs.has(c.n)) : t.citations.slice(0, 4);
-  return picked.slice(0, 8);
+  const all = t.meta?.citations ?? [];
+  if (!all.length) return [];
+  const order: number[] = [];
+  for (const m of t.content.matchAll(/\[([\d,\s]+)\]/g)) {
+    for (const n of m[1].split(",").map((x) => Number(x.trim()))) if (n && !order.includes(n)) order.push(n);
+  }
+  const picked = order.length ? order.map((n) => all.find((c) => c.n === n)).filter((c): c is Citation => !!c) : all.slice(0, 4);
+  return picked.slice(0, 10);
 }
 
 export function Chat() {
@@ -60,17 +65,27 @@ export function Chat() {
         body: JSON.stringify({ messages: history }),
       });
       if (!res.ok || !res.body) throw new Error((await res.text()) || "The brain is offline.");
-      const header = res.headers.get("x-brainiac-citations");
-      const citations: Citation[] = header ? JSON.parse(decodeURIComponent(header)) : [];
-      patch((t) => ({ ...t, citations }));
 
+      // NDJSON: {"type":"meta",...} then {"type":"delta","text":"..."} lines.
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
+      let buf = "";
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
-        const text = decoder.decode(value, { stream: true });
-        patch((t) => ({ ...t, content: t.content + text }));
+        buf += decoder.decode(value, { stream: true });
+        const lines = buf.split("\n");
+        buf = lines.pop() ?? "";
+        let text = "";
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const ev = JSON.parse(line);
+          if (ev.type === "meta") {
+            const meta: ChatMeta = { citations: ev.citations, searched: ev.searched, retrievalMs: ev.retrievalMs };
+            patch((t) => ({ ...t, meta }));
+          } else if (ev.type === "delta") text += ev.text;
+        }
+        if (text) patch((t) => ({ ...t, content: t.content + text }));
       }
     } catch (e) {
       patch((t) => ({ ...t, content: `Something short-circuited: ${(e as Error).message}` }));
@@ -151,26 +166,14 @@ export function Chat() {
                       <Logo size={20} />
                     </div>
                     <div className="min-w-0 flex-1">
-                      {t.content ? (
+                      <ChatSteps meta={t.meta} answering={!!t.streaming && !!t.meta && !t.content} />
+                      {t.content && (
                         <div className="space-y-4 text-[15px] leading-[1.75] text-fg-2 sm:text-base">
-                          <Markdown text={t.content} />
+                          <Markdown text={t.content} citations={t.meta?.citations} />
                           {t.streaming && <span className="caret ml-0.5" />}
                         </div>
-                      ) : (
-                        <p className="label-mono animate-pulse pt-1.5">Consulting your past self…</p>
                       )}
-                      {!t.streaming && usedCitations(t).length > 0 && (
-                        <motion.div
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          transition={{ duration: 0.4 }}
-                          className="mt-5 flex flex-wrap gap-2"
-                        >
-                          {usedCitations(t).map((c) => (
-                            <CitationChip key={c.n} n={c.n} source={c.source} date={c.date} project={c.project} />
-                          ))}
-                        </motion.div>
-                      )}
+                      {!t.streaming && <CitedSources cites={usedCitations(t)} />}
                     </div>
                   </motion.div>
                 ),
@@ -183,7 +186,7 @@ export function Chat() {
 
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-bg via-bg/95 to-transparent pb-5 pt-10">
         <form onSubmit={onSubmit} className="pointer-events-auto mx-auto w-full max-w-3xl px-5 sm:px-8">
-          <div className="flex items-end gap-2 rounded-2xl border border-line bg-surface p-2 pl-4 transition-colors focus-within:border-gold/50 focus-within:shadow-[0_0_0_3px_rgba(232,196,104,0.08)]">
+          <div className="flex items-end gap-2 rounded-2xl border border-line bg-surface p-2 pl-4 transition-colors focus-within:border-line-strong">
             <textarea
               ref={inputRef}
               rows={1}
