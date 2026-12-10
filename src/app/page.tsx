@@ -5,11 +5,6 @@ import { Demo } from "@/components/landing/Demo";
 
 const REPO = "https://github.com/seifotefa/brainiac";
 
-const steps = [
-  { n: "01", title: "Sign in", body: "With GitHub. Last decision you'll make." },
-  { n: "02", title: "Run one command", body: "We find your Claude Code and Codex history. You go get coffee." },
-  { n: "03", title: "Ask your brain", body: "It knows what you built, broke, and promised to fix." },
-];
 
 export default function Home() {
   return (
@@ -24,9 +19,6 @@ export default function Home() {
             <span className="text-[15px] font-medium tracking-[-0.02em] text-fg">Brainiac</span>
           </Link>
           <nav className="flex items-center gap-2 sm:gap-8">
-            <a href="#how" className="hidden text-sm text-fg-2 transition-colors hover:text-fg sm:inline">
-              How it works
-            </a>
             <Link href="/login" className="btn btn-secondary btn-sm">
               Sign in
             </Link>
@@ -53,9 +45,6 @@ export default function Home() {
               <Link href="/login" className="btn btn-primary">
                 Try it now <span aria-hidden>→</span>
               </Link>
-              <a href="#how" className="btn btn-ghost">
-                See how it works <span aria-hidden>↓</span>
-              </a>
             </div>
           </FadeUp>
         </section>
@@ -67,26 +56,6 @@ export default function Home() {
           </FadeUp>
         </section>
       </div>
-
-      {/* How it works */}
-      <section id="how" className="mx-auto max-w-6xl scroll-mt-16 px-6 pt-36 sm:px-8 sm:pt-44">
-        <FadeUp>
-          <h2 className="mx-auto max-w-xl text-center text-3xl font-medium tracking-[-0.04em] text-fg sm:text-[44px] sm:leading-[1.08]">
-            Three steps. Two of them are optional for your ego.
-          </h2>
-        </FadeUp>
-        <div className="mt-16 grid gap-4 sm:grid-cols-3">
-          {steps.map((s, i) => (
-            <FadeUp key={s.n} delay={i * 0.08}>
-              <div className="card card-hover h-full p-7">
-                <span className="font-mono text-xs tracking-[0.08em] text-gold">{s.n}</span>
-                <h3 className="mt-10 text-lg font-medium tracking-[-0.02em]">{s.title}</h3>
-                <p className="mt-2 text-[15px] leading-relaxed text-fg-2">{s.body}</p>
-              </div>
-            </FadeUp>
-          ))}
-        </div>
-      </section>
 
       {/* Closing CTA */}
       <section className="mx-auto max-w-6xl px-6 pt-40 text-center sm:px-8 sm:pt-48">
