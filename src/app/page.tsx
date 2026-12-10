@@ -32,12 +32,12 @@ export default function Home() {
           </FadeUp>
           <FadeUp immediate delay={0.06}>
             <h1 className="headline mt-8">
-              One brain. All your <span className="headline-mark">intelligence</span>.
+              An MCP for Your <span className="headline-mark">Second Brain</span>.
             </h1>
           </FadeUp>
           <FadeUp immediate delay={0.12}>
             <p className="mx-auto mt-5 max-w-[34ch] text-[17px] leading-relaxed text-fg-2 sm:max-w-none">
-              Every Claude Code session, Codex run, and commit, in one brain. You&apos;re just the human proxy now.
+              Your Claude Code and Codex sessions, commits, Notion pages and notes in one memory. Any agent can query it.
             </p>
           </FadeUp>
           <FadeUp immediate delay={0.18}>
@@ -61,7 +61,7 @@ export default function Home() {
       <section className="mx-auto max-w-6xl px-6 pt-40 text-center sm:px-8 sm:pt-48">
         <FadeUp>
           <h2 className="mx-auto max-w-2xl text-3xl font-medium tracking-[-0.04em] text-fg sm:text-5xl sm:leading-[1.05]">
-            Your brain called. It&apos;s being replaced.
+            Stop re-explaining your work to every agent.
           </h2>
           <Link href="/login" className="btn btn-primary mt-8">
             Try it now <span aria-hidden>→</span>

@@ -8,9 +8,9 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://brainiac.vercel.app";
 
-const title = "Brainiac: One brain. All your intelligence.";
+const title = "Brainiac: An MCP for Your Second Brain";
 const description =
-  "Sync every Claude Code session, Codex run, and GitHub commit into one brain you can chat with. You're just the human proxy now.";
+  "Sync your Claude Code and Codex sessions, GitHub, Notion and Markdown notes into one memory. Chat with it, or query it from any agent over MCP.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
-export const alt = "Brainiac: One brain. All your intelligence.";
+export const alt = "Brainiac: An MCP for Your Second Brain";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -24,7 +24,7 @@ export default async function OG() {
       >
         <img src={logo} width={260} height={260} alt="" />
         <div style={{ display: "flex", fontSize: 68, letterSpacing: "-0.03em", marginTop: 40, fontWeight: 500 }}>
-          One brain.&nbsp;<span style={{ color: "#A1A1A1" }}>All your intelligence.</span>
+          An MCP for&nbsp;<span style={{ color: "#A1A1A1" }}>Your Second Brain.</span>
         </div>
       </div>
     ),

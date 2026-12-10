@@ -1,8 +1,8 @@
 # Brainiac
 
-**One brain. All your intelligence.**
+**An MCP for Your Second Brain.**
 
-Brainiac absorbs every Claude Code and Codex session, your Markdown/Obsidian notes, GitHub and Notion, then answers anything about your work. You're just the human proxy now.
+Brainiac syncs your Claude Code and Codex sessions, GitHub, Notion and Markdown/Obsidian notes into one memory. Chat with it in the app, or query it from any agent over MCP.
 
 Live: https://brainiac-nine-neon.vercel.app
 
