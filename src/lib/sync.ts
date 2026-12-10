@@ -28,3 +28,8 @@ export async function getOrCreateSyncToken(supabase: SupabaseClient, userId: str
 export function siteUrl() {
   return process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 }
+
+/** ISO timestamp `hours` ago; used to scope which sync jobs the progress UI shows. */
+export function hoursAgo(hours: number) {
+  return new Date(Date.now() - hours * 3600 * 1000).toISOString();
+}

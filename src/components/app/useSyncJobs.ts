@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { SyncJob } from "@/lib/types";
 
 /** Live view of the user's sync_jobs via Supabase Realtime (with a quiet polling safety net). */
 export function useSyncJobs(userId: string, initial: SyncJob[], since?: string) {
   const [jobs, setJobs] = useState<SyncJob[]>(initial);
-  const supabase = useRef(createClient()).current;
+  const [supabase] = useState(createClient);
 
   useEffect(() => {
     const upsert = (row: SyncJob) =>

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getOrCreateSyncToken, siteUrl } from "@/lib/sync";
+import { getOrCreateSyncToken, hoursAgo, siteUrl } from "@/lib/sync";
 import { BrainLoading } from "@/components/app/BrainLoading";
 import { AppClient } from "@/components/app/AppClient";
 import type { SyncJob } from "@/lib/types";
@@ -12,7 +12,7 @@ async function Inner() {
   const user = auth.user;
   if (!user) redirect("/login");
 
-  const since = new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString();
+  const since = hoursAgo(6);
   const [token, chunkCount, jobs] = await Promise.all([
     getOrCreateSyncToken(supabase, user.id),
     supabase.from("chunks").select("id", { count: "exact", head: true }),

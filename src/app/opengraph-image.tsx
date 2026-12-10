@@ -21,7 +21,6 @@ export default function OG() {
           color: "#F5F5F5",
         }}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={logo} width={200} height={200} alt="" />
         <div style={{ fontSize: 76, letterSpacing: "-0.03em", marginTop: 36, fontWeight: 500 }}>One brain.</div>
         <div style={{ fontSize: 76, letterSpacing: "-0.03em", color: "#A1A1A1", fontWeight: 500 }}>
