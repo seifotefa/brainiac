@@ -1,14 +1,15 @@
-"use client";
+import type { CSSProperties, ReactNode } from "react";
 
-import { motion, useReducedMotion } from "framer-motion";
-import type { ReactNode } from "react";
-
+/**
+ * Entrance fade driven by a CSS keyframe, so it plays from first paint with no JS and never waits on an
+ * intersection observer: content is always visible, even if the page is never scrolled or hydrated.
+ * `immediate` is kept for call-site compatibility; every instance now animates on load.
+ */
 export function FadeUp({
   children,
   delay = 0,
-  className,
+  className = "",
   y = 12,
-  immediate = false,
 }: {
   children: ReactNode;
   delay?: number;
@@ -16,17 +17,12 @@ export function FadeUp({
   y?: number;
   immediate?: boolean;
 }) {
-  const reduce = useReducedMotion();
-  const initial = reduce ? { opacity: 0 } : { opacity: 0, y };
-  const to = { opacity: 1, y: 0 };
   return (
-    <motion.div
-      className={className}
-      initial={initial}
-      {...(immediate ? { animate: to } : { whileInView: to, viewport: { once: true, margin: "-60px" } })}
-      transition={{ duration: 0.4, delay, ease: [0.22, 1, 0.36, 1] }}
+    <div
+      className={`fade-up ${className}`}
+      style={{ "--fade-delay": `${delay}s`, "--fade-y": `${y}px` } as CSSProperties}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }

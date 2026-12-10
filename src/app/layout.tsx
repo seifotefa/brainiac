@@ -1,24 +1,32 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import "./motion.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"], display: "swap", preload: true });
+const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"], display: "swap", preload: true });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://brainiac.vercel.app";
 
+const title = "Brainiac: One brain. All your intelligence.";
+const description =
+  "Sync every Claude Code session, Codex run, and GitHub commit into one brain you can chat with. You're just the human proxy now.";
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "Brainiac: One brain. All your intelligence.",
-  description:
-    "Brainiac absorbs every Claude Code and Codex session and your GitHub, then answers anything about your work. You're just the human proxy now.",
-  openGraph: {
-    title: "Brainiac: One brain. All your intelligence.",
-    description: "Every Claude Code and Codex session plus your GitHub, in one brain you can chat with.",
-    siteName: "Brainiac",
-    type: "website",
+  title,
+  description,
+  applicationName: "Brainiac",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "32x32" },
+      { url: "/logo.png", type: "image/png", sizes: "512x512" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: { url: "/apple-touch-icon.png", sizes: "180x180" },
   },
-  twitter: { card: "summary_large_image", title: "Brainiac: One brain. All your intelligence." },
+  openGraph: { title, description, siteName: "Brainiac", type: "website", url: "/" },
+  twitter: { card: "summary_large_image", title, description },
 };
 
 export const viewport: Viewport = { themeColor: "#0A0A0A" };
