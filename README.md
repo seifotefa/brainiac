@@ -15,12 +15,25 @@ Live: https://brainiac-nine-neon.vercel.app
 
 `ingest` keeps only user/assistant message text (for notes: strips frontmatter, `%%comments%%`, embeds and resolves `[[wikilinks]]`), redacts secrets (`sk-…`, `ghp_…`, `AKIA…`, JWTs, long hex/base64, `password=…`), chunks to ~800 tokens, embeds with `text-embedding-3-small`, and updates `sync_jobs`, which drives the live progress UI over Supabase Realtime. Zip uploads go to the private `uploads` Storage bucket and through the same pipeline.
 
+## Use it from any agent (MCP)
+
+1. Open **/app/profile → API keys** and create a key. It starts with `brn_` and is shown once; only its hash is stored.
+2. Point any MCP client (Claude Code, Cursor, Codex…) at the streamable-HTTP endpoint `<site>/api/mcp` with `Authorization: Bearer brn_…`. For Claude Code:
+
+```bash
+claude mcp add --transport http brainiac https://brainiac-nine-neon.vercel.app/api/mcp --header "Authorization: Bearer brn_…"
+```
+
+Tools: `search_memories` (semantic search), `recent_activity` (latest work), `ask_brain` (synthesized answer with sources), `list_sources` (what's in the brain).
+
+Limits are enforced in Postgres: 1 tool call per 30 seconds per key, plus a global cap. Each call trades the key for a 2-minute, 3-read ticket, so the data functions never see the key itself. Repeated bad keys from one IP are throttled.
+
 ## Supabase
 
 | Feature | Used for |
 | --- | --- |
 | Auth | GitHub OAuth + anonymous sign-in |
-| Database + pgvector | `chunks` (1536-dim HNSW), `sync_jobs`, `sync_tokens`, `notion_connections`, RLS on all tables |
+| Database + pgvector | `chunks` (1536-dim HNSW), `sync_jobs`, `sync_tokens`, `notion_connections`, `api_keys`, `api_calls`, RLS on all tables. Full schema in `supabase/migrations` |
 | Edge Functions | `ingest`, `github-sync`, `notion-sync` |
 | Storage | `uploads` bucket for .zip log uploads |
 | Realtime | live `sync_jobs` progress |
