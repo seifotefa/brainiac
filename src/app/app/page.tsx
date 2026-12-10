@@ -1,17 +1,33 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getOrCreateSyncToken, siteUrl } from "@/lib/sync";
 import { BrainLoading } from "@/components/app/BrainLoading";
+import { AppClient } from "@/components/app/AppClient";
+import type { SyncJob } from "@/lib/types";
 
 async function Inner() {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
+  const { data: auth } = await supabase.auth.getUser();
+  const user = auth.user;
+  if (!user) redirect("/login");
+
+  const since = new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString();
+  const [token, chunkCount, jobs] = await Promise.all([
+    getOrCreateSyncToken(supabase, user.id),
+    supabase.from("chunks").select("id", { count: "exact", head: true }),
+    supabase.from("sync_jobs").select("*").gte("created_at", since).order("created_at"),
+  ]);
+
+  const command = `curl -fsSL ${siteUrl()}/s/${token} | sh`;
   return (
-    <main className="mx-auto flex max-w-xl flex-1 flex-col items-center justify-center px-5 text-center">
-      <p className="label-mono">Signed in</p>
-      <h1 className="mt-4 text-3xl font-medium tracking-[-0.03em]">
-        Hello, {data.user?.user_metadata?.user_name ?? "anonymous human"}.
-      </h1>
-    </main>
+    <AppClient
+      userId={user.id}
+      command={command}
+      initialJobs={(jobs.data ?? []) as SyncJob[]}
+      hasData={(chunkCount.count ?? 0) > 0}
+      since={since}
+    />
   );
 }
 
