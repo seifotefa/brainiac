@@ -10,6 +10,7 @@ const SOURCE_ICON: Record<Citation["source"], () => ReactNode> = {
   claude_code: Icons.claude,
   codex: Icons.codex,
   github: Icons.github,
+  notion: Icons.notion,
 };
 
 /** 2×2 gold dots that pulse while a step is running. */

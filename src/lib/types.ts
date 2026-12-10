@@ -1,7 +1,7 @@
 export type SyncJob = {
   id: string;
   user_id: string;
-  kind: "local" | "github" | "upload";
+  kind: "local" | "github" | "upload" | "notion";
   status: "pending" | "running" | "done" | "error";
   stage: string | null;
   claude_sessions: number;
@@ -17,7 +17,7 @@ export type SyncJob = {
 
 export type Citation = {
   n: number;
-  source: "claude_code" | "codex" | "github";
+  source: "claude_code" | "codex" | "github" | "notion";
   date: string | null;
   project: string | null;
   snippet?: string;
@@ -35,4 +35,5 @@ export const SOURCE_LABEL: Record<Citation["source"], string> = {
   claude_code: "Claude Code",
   codex: "Codex",
   github: "GitHub",
+  notion: "Notion",
 };

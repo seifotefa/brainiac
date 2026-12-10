@@ -11,7 +11,7 @@ import { Icons } from "./SourceIcons";
 import { useSyncJobs } from "./useSyncJobs";
 
 export type SourceStat = {
-  source: "claude_code" | "codex" | "github";
+  source: "claude_code" | "codex" | "github" | "notion";
   sessions: number;
   chunks: number;
   projects: number;
@@ -76,6 +76,8 @@ export function Sources({
   since,
   githubLogin,
   isAnonymous,
+  notionWorkspace,
+  notionNotice,
 }: {
   userId: string;
   command: string;
@@ -84,6 +86,8 @@ export function Sources({
   since: string;
   githubLogin: string | null;
   isAnonymous: boolean;
+  notionWorkspace: string | null;
+  notionNotice: string | null;
 }) {
   const router = useRouter();
   const [supabase] = useState(createClient);
@@ -99,11 +103,26 @@ export function Sources({
   const watched = watchFrom ? jobs.filter((j) => j.kind === "upload" && j.created_at >= watchFrom) : [];
   const runningLocal = jobs.some((j) => (j.kind === "local" || j.kind === "upload") && j.status === "running");
   const lastStatus = jobs.map((j) => j.status).join();
+  const notionJob = [...jobs].reverse().find((j) => j.kind === "notion");
+  const notionRunning = notionJob?.status === "running";
+  const [notionError, setNotionError] = useState<string | null>(
+    notionNotice === "error"
+      ? "Notion said no. Try again."
+      : notionNotice === "unconfigured"
+        ? "Notion isn't configured on this server yet."
+        : null,
+  );
 
   // When a sync finishes, refresh the counts.
   useEffect(() => {
-    if (!runningLocal) router.refresh();
-  }, [runningLocal, lastStatus, router]);
+    if (!runningLocal && !notionRunning) router.refresh();
+  }, [runningLocal, notionRunning, lastStatus, router]);
+
+  async function resyncNotion() {
+    setNotionError(null);
+    const { error } = await supabase.functions.invoke("notion-sync", { body: {} });
+    if (error) setNotionError(error.message);
+  }
 
   async function upload(file: File) {
     setUploadError(null);
@@ -175,6 +194,7 @@ export function Sources({
   };
 
   const gh = stat("github");
+  const notion = stat("notion");
   const total = stats.reduce((a, s) => a + Number(s.chunks), 0);
 
   return (
@@ -214,6 +234,54 @@ export function Sources({
             <button onClick={connectGitHub} className="btn btn-secondary btn-sm">
               {gh ? "Re-sync" : "Connect GitHub"}
             </button>
+          </div>
+        </Card>
+
+        <Card
+          icon={<Icons.notion />}
+          title="Notion"
+          delay={0.14}
+          status={
+            <Status
+              on={!!notionWorkspace}
+              label={notionRunning ? "Syncing" : notionWorkspace ? "Connected" : "Not connected"}
+            />
+          }
+        >
+          <p className="mt-1.5 text-sm text-fg-2">
+            {notionRunning && notionJob ? (
+              <>
+                Reading pages… {notionJob.files_done}/{notionJob.files_total || "?"}
+              </>
+            ) : notion ? (
+              <>
+                {notion.sessions} pages{notionWorkspace ? ` · ${notionWorkspace}` : ""} · synced {ago(notion.last_sync)}
+              </>
+            ) : notionWorkspace ? (
+              <>Connected to {notionWorkspace}. Nothing absorbed yet; share some pages with Brainiac.</>
+            ) : (
+              <>The pages you pick: docs, notes, specs. Most recently edited first.</>
+            )}
+          </p>
+          {notionJob?.status === "error" && notionJob.message && (
+            <p className="mt-2 font-mono text-xs text-[#e88a68]">{notionJob.message}</p>
+          )}
+          {notionError && <p className="mt-2 font-mono text-xs text-[#e88a68]">{notionError}</p>}
+          <div className="mt-auto flex gap-2 pt-6">
+            {notionWorkspace ? (
+              <>
+                <button onClick={resyncNotion} disabled={notionRunning} className="btn btn-secondary btn-sm">
+                  {notionRunning ? "Syncing…" : "Re-sync"}
+                </button>
+                <a href="/api/notion/connect" className="btn btn-secondary btn-sm">
+                  Pick pages
+                </a>
+              </>
+            ) : (
+              <a href="/api/notion/connect" className="btn btn-secondary btn-sm">
+                Connect Notion
+              </a>
+            )}
           </div>
         </Card>
 
@@ -266,7 +334,6 @@ export function Sources({
 
         {(
           [
-            ["Notion", <Icons.notion key="n" />],
             ["Linear", <Icons.linear key="l" />],
             ["Slack", <Icons.slack key="s" />],
           ] as const

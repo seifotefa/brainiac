@@ -7,7 +7,7 @@ import { BrainLoading } from "@/components/app/BrainLoading";
 import { Sources, type SourceStat } from "@/components/app/Sources";
 import type { SyncJob } from "@/lib/types";
 
-async function Inner() {
+async function Inner({ searchParams }: { searchParams: Promise<{ notion?: string }> }) {
   await io();
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
@@ -15,10 +15,12 @@ async function Inner() {
   if (!user) redirect("/login");
 
   const since = hoursAgo(1);
-  const [token, stats, jobs] = await Promise.all([
+  const [token, stats, jobs, notion, params] = await Promise.all([
     getOrCreateSyncToken(supabase, user.id),
     supabase.rpc("source_stats"),
     supabase.from("sync_jobs").select("*").gte("created_at", since).order("created_at"),
+    supabase.rpc("notion_status").maybeSingle<{ workspace_name: string | null }>(),
+    searchParams,
   ]);
 
   const github = user.identities?.find((i) => i.provider === "github");
@@ -31,14 +33,16 @@ async function Inner() {
       since={since}
       githubLogin={(github?.identity_data?.user_name as string | undefined) ?? null}
       isAnonymous={!!user.is_anonymous}
+      notionWorkspace={notion.data ? (notion.data.workspace_name ?? "your workspace") : null}
+      notionNotice={params.notion ?? null}
     />
   );
 }
 
-export default function ProfilePage() {
+export default function ProfilePage({ searchParams }: PageProps<"/app/profile">) {
   return (
     <Suspense fallback={<BrainLoading label="Counting what you've told me…" />}>
-      <Inner />
+      <Inner searchParams={searchParams as Promise<{ notion?: string }>} />
     </Suspense>
   );
 }

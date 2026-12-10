@@ -1,7 +1,7 @@
 // Shared brain plumbing for Edge Functions: parsing, redaction, chunking, embedding.
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
-export type Source = "claude_code" | "codex" | "github";
+export type Source = "claude_code" | "codex" | "github" | "notion";
 
 export interface Message {
   role: "user" | "assistant";
