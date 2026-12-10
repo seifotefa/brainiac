@@ -33,5 +33,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/app/:path*", "/login", "/auth/:path*"],
+  // Not /auth/*: refreshing a stale session there would delete the PKCE verifier the OAuth
+  // callback needs (supabase-js clears verifiers when it drops a session).
+  matcher: ["/app/:path*", "/login"],
 };

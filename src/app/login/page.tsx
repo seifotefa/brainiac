@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { FadeUp } from "@/components/FadeUp";
 import { createClient } from "@/lib/supabase/client";
@@ -15,6 +15,12 @@ function GitHubIcon() {
   );
 }
 
+function CallbackError({ hidden }: { hidden: boolean }) {
+  const failed = useSearchParams().get("error") === "auth";
+  if (!failed || hidden) return null;
+  return <p className="font-mono text-xs text-[#e88a68]">GitHub sign-in didn&apos;t finish. Try once more.</p>;
+}
+
 export default function Login() {
   const router = useRouter();
   const [busy, setBusy] = useState<"github" | "anon" | null>(null);
@@ -24,6 +30,9 @@ export default function Login() {
   async function github() {
     setBusy("github");
     setError(null);
+    // Let the client finish recovering any old session first: if that fails it clears stored PKCE
+    // verifiers, which must not happen after signInWithOAuth has stored this flow's verifier.
+    await supabase.auth.getSession();
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "github",
       options: { redirectTo: `${window.location.origin}/auth/callback`, scopes: "read:user" },
@@ -74,6 +83,9 @@ export default function Login() {
           {busy === "anon" ? "Creating a brain…" : "Just let me try it"}
         </button>
         {error && <p className="font-mono text-xs text-[#e88a68]">{error}</p>}
+        <Suspense>
+          <CallbackError hidden={!!busy || !!error} />
+        </Suspense>
       </FadeUp>
       <p className="label-mono absolute bottom-8">Read-only. We never write to your repos.</p>
     </main>

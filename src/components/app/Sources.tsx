@@ -105,6 +105,8 @@ export function Sources({
   const lastStatus = jobs.map((j) => j.status).join();
   const notionJob = [...jobs].reverse().find((j) => j.kind === "notion");
   const notionRunning = notionJob?.status === "running";
+  const ghJob = [...jobs].reverse().find((j) => j.kind === "github");
+  const ghRunning = ghJob?.status === "running" || ghJob?.status === "pending";
   const [notionError, setNotionError] = useState<string | null>(
     notionNotice === "error"
       ? "Notion said no. Try again."
@@ -115,8 +117,8 @@ export function Sources({
 
   // When a sync finishes, refresh the counts.
   useEffect(() => {
-    if (!runningLocal && !notionRunning) router.refresh();
-  }, [runningLocal, notionRunning, lastStatus, router]);
+    if (!runningLocal && !notionRunning && !ghRunning) router.refresh();
+  }, [runningLocal, notionRunning, ghRunning, lastStatus, router]);
 
   async function resyncNotion() {
     setNotionError(null);
@@ -207,6 +209,10 @@ export function Sources({
   const gh = stat("github");
   const notion = stat("notion");
   const total = stats.reduce((a, s) => a + Number(s.chunks), 0);
+  // First landing: GitHub (if signed in with it) is already syncing; the rest needs one step each.
+  const liveJobs = jobs.filter((j) => j.kind === "github" || j.kind === "local");
+  const needsTerminal = !stat("claude_code") && !stat("codex");
+  const showStart = needsTerminal || liveJobs.some((j) => j.kind === "local" && j.status === "running");
 
   return (
     <main className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
@@ -220,6 +226,49 @@ export function Sources({
         </p>
       </motion.div>
 
+      {showStart && (
+        <motion.section
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.02 }}
+          className="mt-12 grid gap-4 lg:grid-cols-[1.4fr_1fr]"
+        >
+          <div className="card p-6">
+            <p className="label-mono">{needsTerminal ? "Next step" : "Syncing"}</p>
+            <h2 className="mt-3 text-xl font-medium tracking-[-0.02em]">
+              {ghRunning
+                ? "GitHub is pouring in. Now hand over your terminal."
+                : needsTerminal
+                  ? "Feed me your Claude Code and Codex history."
+                  : "Absorbing. Stay close."}
+            </h2>
+            {needsTerminal && (
+              <>
+                <p className="mt-2 text-sm text-fg-2">
+                  Your coding sessions live on your machine, so a browser can&apos;t reach them. Paste this in a terminal;
+                  it also picks up Markdown and Obsidian notes.
+                </p>
+                <div className="mt-5">
+                  <CopyCommand command={command} terminal />
+                </div>
+                <p className="mt-4 text-xs text-fg-3">
+                  {notionWorkspace ? "Notion is connected." : (
+                    <>
+                      Notion needs its own permission:{" "}
+                      <a href="/api/notion/connect" className="text-fg-2 underline decoration-line-strong underline-offset-4 hover:text-fg">
+                        connect it
+                      </a>
+                      .
+                    </>
+                  )}
+                </p>
+              </>
+            )}
+          </div>
+          <ProgressPanel jobs={liveJobs} />
+        </motion.section>
+      )}
+
       <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {local("claude_code", "Claude Code", <Icons.claude />, 0.04)}
         {local("codex", "Codex", <Icons.codex />, 0.08)}
@@ -229,10 +278,16 @@ export function Sources({
           icon={<Icons.github />}
           title="GitHub"
           delay={0.12}
-          status={<Status on={!!gh} label={gh ? "Connected" : githubLogin ? "Syncing" : "Not connected"} />}
+          status={
+            <Status on={!!gh || ghRunning} label={ghRunning ? "Syncing" : gh ? "Connected" : "Not connected"} />
+          }
         >
           <p className="mt-1.5 text-sm text-fg-2">
-            {gh ? (
+            {ghRunning && ghJob ? (
+              <>
+                Reading repos… {ghJob.files_done}/{ghJob.files_total || "?"}
+              </>
+            ) : gh ? (
               <>
                 {gh.projects} repos{githubLogin ? ` · @${githubLogin}` : ""} · synced {ago(gh.last_sync)}
               </>
@@ -242,6 +297,9 @@ export function Sources({
               <>Public repos, READMEs, commits, issues and PRs.</>
             )}
           </p>
+          {ghJob?.status === "error" && ghJob.message && (
+            <p className="mt-2 font-mono text-xs text-[#e88a68]">{ghJob.message}</p>
+          )}
           <div className="mt-auto pt-6">
             <button onClick={connectGitHub} className="btn btn-secondary btn-sm">
               {gh ? "Re-sync" : "Connect GitHub"}
