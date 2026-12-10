@@ -154,7 +154,7 @@ export function Sources({
           <AnimatePresence initial={false} mode="wait">
             {reveal === key ? (
               <motion.div key="cmd" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-                <CopyCommand command={command} />
+                <CopyCommand command={command} terminal />
               </motion.div>
             ) : (
               <motion.button

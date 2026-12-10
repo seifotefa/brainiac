@@ -1,10 +1,22 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
-export function CopyCommand({ command }: { command: string }) {
+const noop = () => () => {};
+/** True on a desktop Mac, where Terminal.app registers the x-man-page: URL scheme. */
+function useIsMac() {
+  return useSyncExternalStore(
+    noop,
+    () => /Macintosh|Mac OS X/.test(navigator.userAgent) && navigator.maxTouchPoints === 0,
+    () => false,
+  );
+}
+
+export function CopyCommand({ command, terminal = false }: { command: string; terminal?: boolean }) {
   const [copied, setCopied] = useState(false);
+  const [opened, setOpened] = useState(false);
+  const isMac = useIsMac();
 
   async function copy() {
     try {
@@ -21,7 +33,15 @@ export function CopyCommand({ command }: { command: string }) {
     setTimeout(() => setCopied(false), 1800);
   }
 
-  return (
+  async function openTerminal() {
+    await copy();
+    // Terminal.app handles x-man-page: links. A web page can launch it but can't type into it,
+    // so the command goes to the clipboard first.
+    window.location.href = "x-man-page://curl";
+    setOpened(true);
+  }
+
+  const box = (
     <div className="group flex items-center gap-3 rounded-xl border border-line bg-bg py-2 pl-4 pr-2 text-left transition-colors hover:border-line-strong">
       <span className="select-none font-mono text-sm text-gold">$</span>
       <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap py-1.5 font-mono text-[13px] text-fg [scrollbar-width:none]">
@@ -71,6 +91,35 @@ export function CopyCommand({ command }: { command: string }) {
           )}
         </AnimatePresence>
       </button>
+    </div>
+  );
+
+  if (!terminal || !isMac) return box;
+  return (
+    <div>
+      {box}
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 px-1">
+        <button onClick={openTerminal} className="btn btn-secondary btn-sm">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <rect x="1.5" y="2.5" width="13" height="11" rx="2.5" />
+            <path d="M4.5 6.5l2 1.5-2 1.5M8.5 10h3" />
+          </svg>
+          Open Terminal
+        </button>
+        <AnimatePresence>
+          {opened && (
+            <motion.p
+              initial={{ opacity: 0, x: -4 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0 }}
+              className="font-mono text-[11px] text-fg-3"
+            >
+              <span className="text-gold">✓</span> Copied. In Terminal: <span className="text-fg-2">⌘N</span>, then{" "}
+              <span className="text-fg-2">⌘V</span> and Return.
+            </motion.p>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }

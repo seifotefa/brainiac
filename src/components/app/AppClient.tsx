@@ -58,7 +58,7 @@ export function AppClient({
             transition={{ duration: 0.4, delay: 0.08 }}
             className="card mt-10 p-3 sm:p-4"
           >
-            <CopyCommand command={command} />
+            <CopyCommand command={command} terminal />
             <p className="mt-3 px-1 text-left font-mono text-[11px] text-fg-3">
               Personal link · expires in 1 hour · secrets are redacted before anything is stored
             </p>
