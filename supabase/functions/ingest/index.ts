@@ -1,14 +1,16 @@
-// ingest: receives Claude Code / Codex JSONL from the curl|sh script (token auth)
+// ingest: receives Claude Code / Codex JSONL and Markdown notes from the curl|sh script (token auth)
 // or a .zip from Storage (user JWT), then parses, redacts, chunks, embeds and stores.
 import JSZip from "npm:jszip@3";
 import {
   admin,
   bumpJob,
   chunkSession,
+  chunkText,
   cors,
   json,
   openaiKey,
   parseJsonl,
+  parseMarkdown,
   storeChunks,
   type Source,
 } from "../_shared/brain.ts";
@@ -40,6 +42,47 @@ async function ingestFile(userId: string, source: "claude_code" | "codex", name:
   if (!session.messages.length) return 0;
   const rows = chunkSession(session, userId);
   return await storeChunks(db, await openaiKey(db), rows);
+}
+
+const MAX_NOTE_CHUNKS = 20;
+
+/**
+ * Notes arrive with parallel `path` (`vault/rel/path.md`) and `mtime` (unix seconds) fields.
+ * A note is re-embedded only when its mtime changed since the last sync.
+ */
+async function ingestNotes(userId: string, files: File[], paths: string[], mtimes: string[]) {
+  const notes = files.map((f, i) => {
+    const s = Number(mtimes[i]);
+    const id = (paths[i] || f.name).replace(/^\/+/, "").slice(0, 500);
+    return { file: f, id, at: new Date(s > 0 ? s * 1000 : Date.now()).toISOString() };
+  });
+  const { data: existing } = await db
+    .from("chunks")
+    .select("session_id, created_at")
+    .eq("user_id", userId)
+    .eq("source", "notes")
+    .in("session_id", notes.map((n) => n.id));
+  const seen = new Map<string, number>();
+  for (const r of existing ?? []) if (r.created_at) seen.set(r.session_id, Date.parse(r.created_at));
+
+  let chunks = 0;
+  for (const n of notes) {
+    if (n.file.size > 1024 * 1024) continue;
+    const prev = seen.get(n.id);
+    if (prev !== undefined && prev === Date.parse(n.at)) continue;
+    try {
+      const { text } = parseMarkdown(await n.file.text(), n.id);
+      const vault = n.id.includes("/") ? n.id.split("/")[0] : "Notes";
+      const rows = chunkText(text, { user_id: userId, source: "notes", session_id: n.id, project: vault, created_at: n.at })
+        .slice(0, MAX_NOTE_CHUNKS);
+      if (prev !== undefined) await db.from("chunks").delete().eq("user_id", userId).eq("source", "notes").eq("session_id", n.id);
+      chunks += await storeChunks(db, await openaiKey(db), rows);
+    } catch (e) {
+      console.error("note failed", n.id, e);
+      if (String(e).includes("OPENAI_API_KEY")) throw e;
+    }
+  }
+  return chunks;
 }
 
 async function processZip(userId: string, jobId: string, path: string) {
@@ -99,7 +142,21 @@ Deno.serve(async (req) => {
     if (!userId) return json({ error: "invalid or expired token" }, 401);
     const jobId = form.get("job") as string | null;
     if (!(await ownsJob(userId, jobId))) return json({ error: "unknown job" }, 404);
-    const source = (form.get("source") as string) === "codex" ? "codex" : "claude_code";
+    const rawSource = form.get("source") as string;
+
+    if (rawSource === "notes") {
+      await bumpJob(db, jobId!, { stage: "notes" });
+      const files = form.getAll("file").filter((v): v is File => v instanceof File);
+      try {
+        const chunks = await ingestNotes(userId, files, form.getAll("path").map(String), form.getAll("mtime").map(String));
+        await bumpJob(db, jobId!, {}, { files_done: files.length, chunks });
+        return json({ ok: true, files: files.length, chunks });
+      } catch (e) {
+        return json({ error: String(e) }, 500);
+      }
+    }
+
+    const source = rawSource === "codex" ? "codex" : "claude_code";
 
     await bumpJob(db, jobId!, { stage: source === "codex" ? "codex" : "claude" });
     let chunks = 0;
@@ -130,16 +187,18 @@ Deno.serve(async (req) => {
     if (action === "start") {
       const claude = Math.max(0, Number(body.claude) || 0);
       const codex = Math.max(0, Number(body.codex) || 0);
+      const notes = Math.max(0, Number(body.notes) || 0);
       const { data, error } = await db
         .from("sync_jobs")
         .insert({
           user_id: userId,
           kind: "local",
           status: "running",
-          stage: claude ? "claude" : "codex",
+          stage: claude ? "claude" : codex ? "codex" : "notes",
           claude_sessions: claude,
           codex_sessions: codex,
-          files_total: claude + codex,
+          notes_files: notes,
+          files_total: claude + codex + notes,
         })
         .select("id")
         .single();

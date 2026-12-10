@@ -6,7 +6,7 @@ import type { SyncJob } from "@/lib/types";
 type LineState = "pending" | "active" | "done";
 type Line = { key: string; text: string; state: LineState };
 
-const ORDER = ["unzipping", "claude", "codex", "embedding", "done"];
+const ORDER = ["unzipping", "claude", "codex", "notes", "embedding", "done"];
 const past = (stage: string | null, s: string) => ORDER.indexOf(stage ?? "") > ORDER.indexOf(s);
 
 export function buildLines(jobs: SyncJob[]): Line[] {
@@ -37,7 +37,7 @@ export function buildLines(jobs: SyncJob[]): Line[] {
   if (local.kind === "upload" && local.stage === "unzipping") {
     lines.push({ key: "zip", text: "Unzipping your confessions…", state: "active" });
   }
-  if (local.claude_sessions > 0 || local.codex_sessions === 0) {
+  if (local.claude_sessions > 0 || (local.codex_sessions === 0 && !local.notes_files)) {
     lines.push({
       key: "claude",
       text: `Absorbing ${local.claude_sessions} Claude sessions…`,
@@ -49,6 +49,13 @@ export function buildLines(jobs: SyncJob[]): Line[] {
       key: "codex",
       text: `Absorbing ${local.codex_sessions} Codex sessions…`,
       state: local.stage === "codex" ? "active" : past(local.stage, "codex") ? "done" : "pending",
+    });
+  }
+  if (local.notes_files > 0) {
+    lines.push({
+      key: "notes",
+      text: `Absorbing ${local.notes_files} notes…`,
+      state: local.stage === "notes" ? "active" : past(local.stage, "notes") ? "done" : "pending",
     });
   }
   lines.push({
@@ -130,7 +137,7 @@ export function ProgressPanel({ jobs }: { jobs: SyncJob[] }) {
             <motion.div className="h-px bg-gold" animate={{ width: `${pct}%` }} transition={{ duration: 0.5 }} />
           </div>
           <p className="mt-2 font-mono text-[11px] text-fg-3">
-            {local.files_done}/{local.files_total} sessions · {local.chunks} memories
+            {local.files_done}/{local.files_total} files · {local.chunks} memories
           </p>
         </div>
       )}

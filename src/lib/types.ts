@@ -7,6 +7,7 @@ export type SyncJob = {
   claude_sessions: number;
   codex_sessions: number;
   github_repos: number;
+  notes_files: number;
   files_total: number;
   files_done: number;
   chunks: number;
@@ -17,7 +18,7 @@ export type SyncJob = {
 
 export type Citation = {
   n: number;
-  source: "claude_code" | "codex" | "github" | "notion";
+  source: "claude_code" | "codex" | "github" | "notion" | "notes";
   date: string | null;
   project: string | null;
   snippet?: string;
@@ -36,4 +37,5 @@ export const SOURCE_LABEL: Record<Citation["source"], string> = {
   codex: "Codex",
   github: "GitHub",
   notion: "Notion",
+  notes: "Notes",
 };

@@ -11,7 +11,7 @@ import { Icons } from "./SourceIcons";
 import { useSyncJobs } from "./useSyncJobs";
 
 export type SourceStat = {
-  source: "claude_code" | "codex" | "github" | "notion";
+  source: "claude_code" | "codex" | "github" | "notion" | "notes";
   sessions: number;
   chunks: number;
   projects: number;
@@ -91,7 +91,7 @@ export function Sources({
 }) {
   const router = useRouter();
   const [supabase] = useState(createClient);
-  const [reveal, setReveal] = useState<"claude_code" | "codex" | null>(null);
+  const [reveal, setReveal] = useState<"claude_code" | "codex" | "notes" | null>(null);
   const [drag, setDrag] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -151,7 +151,7 @@ export function Sources({
     await supabase.auth.signInWithOAuth({ provider: "github", options: { redirectTo, scopes: "read:user" } });
   }
 
-  const local = (key: "claude_code" | "codex", name: string, icon: ReactNode, delay: number) => {
+  const local = (key: "claude_code" | "codex" | "notes", name: string, icon: ReactNode, delay: number) => {
     const st = stat(key);
     return (
       <Card
@@ -163,8 +163,13 @@ export function Sources({
         <p className="mt-1.5 text-sm text-fg-2">
           {st ? (
             <>
-              {st.sessions} sessions · {st.projects} projects · synced {ago(st.last_sync)}
+              {key === "notes"
+                ? `${st.sessions} notes · ${st.projects} ${st.projects === 1 ? "folder" : "folders"}`
+                : `${st.sessions} sessions · ${st.projects} projects`}{" "}
+              · synced {ago(st.last_sync)}
             </>
+          ) : key === "notes" ? (
+            <>Markdown and Obsidian notes. Same command; vaults are found automatically.</>
           ) : (
             <>Run the command and I&apos;ll find your history.</>
           )}
@@ -174,6 +179,12 @@ export function Sources({
             {reveal === key ? (
               <motion.div key="cmd" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
                 <CopyCommand command={command} terminal />
+                {key === "notes" && (
+                  <p className="mt-3 text-xs text-fg-3">
+                    Other folders: end it with{" "}
+                    <code className="font-mono text-[11px] text-fg-2">| sh -s -- ~/notes ~/docs</code>
+                  </p>
+                )}
               </motion.div>
             ) : (
               <motion.button
@@ -212,6 +223,7 @@ export function Sources({
       <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {local("claude_code", "Claude Code", <Icons.claude />, 0.04)}
         {local("codex", "Codex", <Icons.codex />, 0.08)}
+        {local("notes", "Notes", <Icons.notes />, 0.1)}
 
         <Card
           icon={<Icons.github />}

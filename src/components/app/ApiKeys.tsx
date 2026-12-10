@@ -11,7 +11,7 @@ const when = (d: string | null) =>
   d ? new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "never";
 
 /** Agent access: mint/revoke API keys and show how to plug the MCP server into an agent. */
-export function ApiKeys({ mcpUrl }: { mcpUrl: string }) {
+export function ApiKeys({ mcpUrl, isAnonymous }: { mcpUrl: string; isAnonymous: boolean }) {
   const [supabase] = useState(createClient);
   const [keys, setKeys] = useState<Key[] | null>(null);
   const [fresh, setFresh] = useState<string | null>(null);
@@ -75,7 +75,7 @@ export function ApiKeys({ mcpUrl }: { mcpUrl: string }) {
         <h2 className="mt-3 text-2xl font-medium tracking-[-0.02em]">Plug your brain into an agent.</h2>
         <p className="mt-2 max-w-xl text-sm text-fg-2">
           Brainiac speaks MCP. Give Claude Code, Cursor or any MCP client a key and it can search everything you&apos;ve
-          synced. Keys can read your memories, so treat them like passwords.
+          synced. Keys can read your memories, so treat them like passwords. Limit: one tool call every 30 seconds.
         </p>
 
         <AnimatePresence>
@@ -104,9 +104,13 @@ export function ApiKeys({ mcpUrl }: { mcpUrl: string }) {
 
         <div className="mt-8 flex items-center justify-between gap-4">
           <p className="text-sm font-medium">Your keys</p>
-          <button onClick={create} disabled={busy} className="btn btn-secondary btn-sm">
-            {busy ? "Minting…" : "New key"}
-          </button>
+          {isAnonymous ? (
+            <span className="text-xs text-fg-3">Sign in with GitHub to create keys.</span>
+          ) : (
+            <button onClick={create} disabled={busy} className="btn btn-secondary btn-sm">
+              {busy ? "Minting…" : "New key"}
+            </button>
+          )}
         </div>
         {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
         <ul className="mt-3 divide-y divide-line rounded-xl border border-line">

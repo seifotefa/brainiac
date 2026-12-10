@@ -11,6 +11,7 @@ const SOURCE_ICON: Record<Citation["source"], () => ReactNode> = {
   codex: Icons.codex,
   github: Icons.github,
   notion: Icons.notion,
+  notes: Icons.notes,
 };
 
 /** 2×2 gold dots that pulse while a step is running. */
@@ -43,6 +44,7 @@ function StepRow({
   meta,
   onClick,
   open,
+  icons,
 }: {
   running: boolean;
   verb: string;
@@ -50,6 +52,7 @@ function StepRow({
   meta?: string;
   onClick?: () => void;
   open?: boolean;
+  icons?: Citation["source"][];
 }) {
   const Comp = onClick ? "button" : "div";
   return (
@@ -63,6 +66,22 @@ function StepRow({
           <span className="text-fg">{verb}</span>
           {rest && <span className="text-fg-3"> {rest}</span>}
         </span>
+        {icons && icons.length > 0 && (
+          <span className="flex shrink-0 -space-x-1">
+            {icons.map((src) => {
+              const Icon = SOURCE_ICON[src];
+              return (
+                <span
+                  key={src}
+                  title={SOURCE_LABEL[src]}
+                  className="grid size-5 place-items-center rounded-md border border-line bg-surface-2 text-fg-2 [&_svg]:size-3"
+                >
+                  <Icon />
+                </span>
+              );
+            })}
+          </span>
+        )}
         {meta && <span className="shrink-0 font-mono text-[11px] text-fg-3">{meta}</span>}
         {onClick && (
           <motion.svg
@@ -132,6 +151,7 @@ export function ChatSteps({ meta, answering }: { meta?: ChatMeta; answering: boo
               running={false}
               verb={`Read ${meta.citations.length} memories`}
               rest={summarize(meta.citations)}
+              icons={Array.from(new Set(meta.citations.map((c) => c.source)))}
               onClick={() => setOpen((o) => !o)}
               open={open}
             />

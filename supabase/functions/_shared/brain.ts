@@ -1,7 +1,7 @@
 // Shared brain plumbing for Edge Functions: parsing, redaction, chunking, embedding.
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
-export type Source = "claude_code" | "codex" | "github" | "notion";
+export type Source = "claude_code" | "codex" | "github" | "notion" | "notes";
 
 export interface Message {
   role: "user" | "assistant";
@@ -146,6 +146,36 @@ export function parseJsonl(raw: string, source: "claude_code" | "codex", fallbac
     }
   }
   return session;
+}
+
+/** Markdown / Obsidian note → plain-ish text: drops frontmatter (keeps title/tags/aliases), comments, embeds. */
+export function parseMarkdown(raw: string, path: string): { title: string; text: string } {
+  let body = raw.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  let title = path.split("/").pop()!.replace(/\.(md|markdown)$/i, "");
+  const meta: string[] = [];
+  const fm = body.match(/^---\n([\s\S]*?)\n---\n?/);
+  if (fm) {
+    body = body.slice(fm[0].length);
+    for (const line of fm[1].split("\n")) {
+      const m = line.match(/^(\w[\w-]*):\s*(.*)$/);
+      if (!m) continue;
+      const [, k, v] = m;
+      const val = v.replace(/^["']|["']$/g, "").trim();
+      if (k === "title" && val) title = val;
+      else if (/^(tags|aliases)$/i.test(k) && val) meta.push(`${k}: ${val}`);
+    }
+  }
+  body = body
+    .replace(/%%[\s\S]*?%%/g, "") // Obsidian comments
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/!\[\[[^\]]*\]\]/g, "") // embeds
+    .replace(/!\[[^\]]*\]\((?:data:|[^)]*\.(?:png|jpe?g|gif|svg|webp|pdf))[^)]*\)/gi, "")
+    .replace(/\[\[([^\]|#]*)(?:#[^\]|]*)?\|([^\]]*)\]\]/g, "$2") // [[note|alias]] → alias
+    .replace(/\[\[([^\]#]*)(?:#([^\]]*))?\]\]/g, (_m, n, h) => n || h || "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  const text = [`# ${title}`, meta.join("\n"), body].filter(Boolean).join("\n\n");
+  return { title, text };
 }
 
 /* ------------------------------------------------------------------ */

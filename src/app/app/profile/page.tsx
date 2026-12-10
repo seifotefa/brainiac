@@ -38,7 +38,7 @@ async function Inner({ searchParams }: { searchParams: Promise<{ notion?: string
         notionWorkspace={notion.data ? (notion.data.workspace_name ?? "your workspace") : null}
         notionNotice={params.notion ?? null}
       />
-      <ApiKeys mcpUrl={`${siteUrl()}/api/mcp`} />
+      <ApiKeys mcpUrl={`${siteUrl()}/api/mcp`} isAnonymous={!!user.is_anonymous} />
     </>
   );
 }
