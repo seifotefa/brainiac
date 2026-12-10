@@ -1,4 +1,20 @@
+import Image from "next/image";
 import { BRAIN_PATHS, SPARK_PATH } from "@/lib/logo-paths";
+
+/** The real brand mark (public/logo.png). */
+export function LogoMark({ size = 28, preload = false, className = "" }: { size?: number; preload?: boolean; className?: string }) {
+  return (
+    <Image
+      src="/logo.png"
+      alt="Brainiac"
+      width={size}
+      height={size}
+      preload={preload}
+      className={`shrink-0 select-none ${className}`}
+      draggable={false}
+    />
+  );
+}
 
 export function Logo({ size = 28, glow = false, className = "" }: { size?: number; glow?: boolean; className?: string }) {
   return (

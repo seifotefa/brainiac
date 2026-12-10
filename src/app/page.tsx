@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Logo, Wordmark } from "@/components/Logo";
+import { LogoMark } from "@/components/Logo";
 import { FadeUp } from "@/components/FadeUp";
 import { Demo } from "@/components/landing/Demo";
 
@@ -13,66 +13,65 @@ const steps = [
 
 export default function Home() {
   return (
-    <main className="overflow-x-clip">
-      {/* Nav */}
-      <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
-        <Link href="/" aria-label="Brainiac home">
-          <Wordmark />
-        </Link>
-        <nav className="flex items-center gap-2 sm:gap-6">
-          <a href="#how" className="hidden text-sm text-fg-2 transition-colors hover:text-fg sm:inline">
-            How it works
-          </a>
-          <Link href="/login" className="btn btn-secondary btn-sm">
-            Sign in
+    <main className="landing overflow-x-clip">
+      <div className="relative">
+        <div className="hero-grid" aria-hidden />
+
+        {/* Nav */}
+        <header className="relative mx-auto flex h-20 max-w-6xl items-center justify-between px-6 sm:px-8">
+          <Link href="/" aria-label="Brainiac home" className="inline-flex items-center gap-2.5">
+            <LogoMark size={28} />
+            <span className="text-[15px] font-medium tracking-[-0.02em] text-fg">Brainiac</span>
           </Link>
-        </nav>
-      </header>
-
-      {/* Hero */}
-      <section className="mx-auto flex max-w-6xl flex-col items-center px-5 pt-20 text-center sm:px-8 sm:pt-28">
-        <FadeUp immediate>
-          <Logo size={88} glow />
-        </FadeUp>
-        <FadeUp immediate delay={0.08}>
-          <p className="label-mono mt-10">Brainiac · v1 · your replacement</p>
-        </FadeUp>
-        <FadeUp immediate delay={0.12}>
-          <h1 className="headline mt-5 max-w-[14ch] sm:max-w-none">
-            One brain.
-            <br className="sm:hidden" /> <span className="text-fg-2">All your intelligence.</span>
-          </h1>
-        </FadeUp>
-        <FadeUp immediate delay={0.18}>
-          <p className="mx-auto mt-6 max-w-[560px] text-[17px] leading-relaxed text-fg-2 sm:text-lg">
-            Brainiac absorbs every Claude Code and Codex session and your GitHub, then answers anything about your
-            work. You&apos;re just the human proxy now.
-          </p>
-        </FadeUp>
-        <FadeUp immediate delay={0.24}>
-          <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row">
-            <Link href="/login" className="btn btn-primary">
-              Try it now <span aria-hidden>→</span>
-            </Link>
-            <a href="#how" className="btn btn-secondary">
-              See how it works <span aria-hidden>↓</span>
+          <nav className="flex items-center gap-2 sm:gap-8">
+            <a href="#how" className="hidden text-sm text-fg-2 transition-colors hover:text-fg sm:inline">
+              How it works
             </a>
-          </div>
-        </FadeUp>
-      </section>
+            <Link href="/login" className="btn btn-secondary btn-sm">
+              Sign in
+            </Link>
+          </nav>
+        </header>
 
-      {/* Demo */}
-      <section className="mx-auto mt-24 max-w-5xl px-5 sm:mt-28 sm:px-8">
-        <FadeUp>
-          <Demo />
-        </FadeUp>
-      </section>
+        {/* Hero */}
+        <section className="relative mx-auto flex max-w-6xl flex-col items-center px-6 pt-10 text-center sm:px-8 sm:pt-16">
+          <FadeUp immediate>
+            <LogoMark size={120} preload className="size-24 sm:size-[120px]" />
+          </FadeUp>
+          <FadeUp immediate delay={0.06}>
+            <h1 className="headline mt-8">
+              One brain. All your <span className="headline-mark">intelligence</span>.
+            </h1>
+          </FadeUp>
+          <FadeUp immediate delay={0.12}>
+            <p className="mx-auto mt-5 max-w-[34ch] text-[17px] leading-relaxed text-fg-2 sm:max-w-none">
+              Every Claude Code session, Codex run, and commit, in one brain. You&apos;re just the human proxy now.
+            </p>
+          </FadeUp>
+          <FadeUp immediate delay={0.18}>
+            <div className="mt-8 flex items-center gap-2">
+              <Link href="/login" className="btn btn-primary">
+                Try it now <span aria-hidden>→</span>
+              </Link>
+              <a href="#how" className="btn btn-ghost">
+                See how it works <span aria-hidden>↓</span>
+              </a>
+            </div>
+          </FadeUp>
+        </section>
+
+        {/* Demo: peeks into the first viewport */}
+        <section className="relative mx-auto mt-14 max-w-5xl px-6 sm:mt-16 sm:px-8">
+          <FadeUp immediate delay={0.24}>
+            <Demo />
+          </FadeUp>
+        </section>
+      </div>
 
       {/* How it works */}
-      <section id="how" className="mx-auto max-w-6xl scroll-mt-16 px-5 pt-36 sm:px-8 sm:pt-44">
+      <section id="how" className="mx-auto max-w-6xl scroll-mt-16 px-6 pt-36 sm:px-8 sm:pt-44">
         <FadeUp>
-          <p className="label-mono text-center">How it works</p>
-          <h2 className="mx-auto mt-4 max-w-xl text-center text-3xl font-medium tracking-[-0.03em] sm:text-[44px] sm:leading-[1.08]">
+          <h2 className="mx-auto max-w-xl text-center text-3xl font-medium tracking-[-0.04em] text-fg sm:text-[44px] sm:leading-[1.08]">
             Three steps. Two of them are optional for your ego.
           </h2>
         </FadeUp>
@@ -90,21 +89,19 @@ export default function Home() {
       </section>
 
       {/* Closing CTA */}
-      <section className="mx-auto max-w-6xl px-5 pt-40 text-center sm:px-8 sm:pt-48">
+      <section className="mx-auto max-w-6xl px-6 pt-40 text-center sm:px-8 sm:pt-48">
         <FadeUp>
-          <h2 className="mx-auto max-w-2xl text-3xl font-medium tracking-[-0.03em] sm:text-5xl sm:leading-[1.05]">
-            Your brain called.
-            <br />
-            <span className="text-fg-2">It&apos;s being replaced.</span>
+          <h2 className="mx-auto max-w-2xl text-3xl font-medium tracking-[-0.04em] text-fg sm:text-5xl sm:leading-[1.05]">
+            Your brain called. It&apos;s being replaced.
           </h2>
-          <Link href="/login" className="btn btn-primary mt-10">
+          <Link href="/login" className="btn btn-primary mt-8">
             Try it now <span aria-hidden>→</span>
           </Link>
         </FadeUp>
       </section>
 
       {/* Footer */}
-      <footer className="mx-auto mt-40 flex max-w-6xl flex-col items-center justify-between gap-4 border-t border-line px-5 py-10 text-sm text-fg-3 sm:flex-row sm:px-8">
+      <footer className="mx-auto mt-40 flex max-w-6xl flex-col items-center justify-between gap-4 border-t border-line px-6 py-10 text-sm text-fg-3 sm:flex-row sm:px-8">
         <span>No humans were needed in the making of this decision.</span>
         <a href={REPO} className="font-mono text-xs tracking-[0.08em] uppercase transition-colors hover:text-fg">
           GitHub ↗
