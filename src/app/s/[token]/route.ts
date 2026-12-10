@@ -1,5 +1,7 @@
 // GET /s/<token> → a POSIX shell script that ships Claude Code + Codex history and Markdown notes to the brain.
 
+import { siteUrl } from "@/lib/sync";
+
 const script = (token: string, ingest: string, site: string) => `#!/bin/sh
 # Brainiac sync script. Reads ~/.claude/projects and ~/.codex/sessions and
 # uploads the newest 200 session logs (<2MB each) to your brain. Also uploads the
@@ -146,7 +148,7 @@ export async function GET(request: Request, ctx: RouteContext<"/s/[token]">) {
       headers: { "Content-Type": "text/plain; charset=utf-8" },
     });
   }
-  const site = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(request.url).origin;
+  const site = siteUrl();
   const ingest = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/ingest`;
   return new Response(script(token, ingest, site), {
     headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },

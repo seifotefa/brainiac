@@ -25,8 +25,16 @@ export async function getOrCreateSyncToken(supabase: SupabaseClient, userId: str
   return token;
 }
 
+/**
+ * Public origin of the app. On Vercel a localhost value (e.g. copied from .env.local) is ignored in
+ * favour of the deployment's own production domain, so links never point at the developer's machine.
+ */
 export function siteUrl() {
-  return process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
+  const onVercel = !!process.env.VERCEL_ENV;
+  if (configured && !(onVercel && /\/\/(localhost|127\.0\.0\.1)(:|$)/.test(configured))) return configured;
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  return onVercel ? "https://brainiac.vercel.app" : "http://localhost:3000";
 }
 
 /** ISO timestamp `hours` ago; used to scope which sync jobs the progress UI shows. */

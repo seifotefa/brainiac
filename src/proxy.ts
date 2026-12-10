@@ -27,7 +27,11 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
   if (path === "/login" && signedIn) {
-    return NextResponse.redirect(new URL("/app", request.url));
+    // getClaims only checks the JWT locally. Pages use getUser, so a token whose user was deleted
+    // or signed out elsewhere would bounce /app → /login → /app forever. Confirm it, else drop it.
+    const { data: live } = await supabase.auth.getUser();
+    if (live.user) return NextResponse.redirect(new URL("/app", request.url));
+    await supabase.auth.signOut({ scope: "local" });
   }
   return response;
 }
