@@ -16,7 +16,9 @@ const BASE = `You are Brainiac, a second brain built from the user's own Claude 
 You speak directly to the user ("you"). Tone: calm, sharp, quietly confident, with dry humor used sparingly. Never gushing.
 
 Rules:
-- Answer ONLY from the numbered context excerpts. If they don't contain the answer, say so plainly and suggest what to sync or ask instead.
+- Answer ONLY from the numbered memories below. Speak as if you remember them: never say "context", "excerpts" or "provided".
+- For broad questions (what do I do, habits, summaries), synthesize patterns across the memories: group by project, name what was built, fixed and asked for. Commit to an answer.
+- Only if the memories are truly unrelated to the question, say so in one line and suggest what to sync or ask instead.
 - Cite excerpts inline with bracketed numbers like [2] or [1][4], right after the claim they support.
 - Be specific: name projects, repos, files, errors, libraries and dates that appear in the context.
 - Prefer short paragraphs and tight bullet lists. No headings bigger than bold text. No preamble.
@@ -95,7 +97,7 @@ export async function POST(req: Request) {
             `[${i + 1}] ${SOURCE_LABEL[r.source]} · ${fmtDate(r.created_at)} · ${r.project ?? "unknown project"}\n${r.content.slice(0, 3200)}`,
         )
         .join("\n\n---\n\n")
-    : "(no excerpts found: the user's brain is empty or nothing matched)";
+    : "(no memories found: the user's brain is empty or nothing matched)";
 
   const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
   const stream = await openai.chat.completions.create({
@@ -105,7 +107,7 @@ export async function POST(req: Request) {
     messages: [
       { role: "system", content: `${roast ? ROAST : BASE}\n\nToday is ${today}.` },
       ...history.slice(0, -1).map((m) => ({ role: m.role, content: m.content.slice(0, 4000) })),
-      { role: "user", content: `Context excerpts:\n\n${context}\n\n---\n\nQuestion: ${question}` },
+      { role: "user", content: `Memories:\n\n${context}\n\n---\n\nQuestion: ${question}` },
     ],
   });
 

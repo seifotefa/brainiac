@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getOrCreateSyncToken, hoursAgo, siteUrl } from "@/lib/sync";
@@ -7,6 +8,7 @@ import { Sources, type SourceStat } from "@/components/app/Sources";
 import type { SyncJob } from "@/lib/types";
 
 async function Inner() {
+  await io();
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   const user = auth.user;
